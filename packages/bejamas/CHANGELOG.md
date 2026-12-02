@@ -1,5 +1,11 @@
 # bejamas
 
+## 0.6.2
+
+### Patch Changes
+
+- [#194](https://github.com/bejamas/ui/pull/194) [`ac2769c`](https://github.com/bejamas/ui/commit/ac2769cb40679270da95f05d3fd4d0845655a34f) Thanks [@jucegt](https://github.com/jucegt)! - Install the Astro Toast component from the active Bejamas style and prevent `bejamas add` from hanging on overwrite prompts on Windows.
+
 ## 0.6.1
 
 ### Patch Changes
