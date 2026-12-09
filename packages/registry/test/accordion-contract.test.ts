@@ -112,6 +112,38 @@ describe("accordion compatibility contract", () => {
     expect(contentSource).not.toContain("--radix-accordion-content-height");
   });
 
+  test("the animated panel carries no margin, vertical padding or border", () => {
+    // Only the panel's height animates, so box styles on it snap in and out.
+    const boxUtility = /^-?(m|my|mt|mb|p|py|pt|pb|border|border-y|border-t|border-b)(-|$)/;
+    const panelClasses = (source: string) =>
+      source.match(
+        /data-slot="accordion-content"\s+hidden\s+class="([^"]*)"/,
+      )?.[1] ?? "";
+
+    for (const style of ["juno", "luma", "lyra", "maia", "mira", "nova", "vega"]) {
+      const classes = panelClasses(
+        getRegistryContent(
+          path.resolve(
+            repoRoot,
+            `apps/web/public/r/styles/bejamas-${style}/accordion.json`,
+          ),
+          "ui/accordion/AccordionContent.astro",
+        ),
+      );
+
+      expect(classes).toContain("overflow-hidden");
+      expect(
+        classes
+          .split(/\s+/)
+          .filter((utility) => boxUtility.test(utility.split(":").pop() ?? "")),
+      ).toEqual([]);
+    }
+
+    expect(fs.readFileSync(accordionContentFile, "utf8")).toContain(
+      "animates only its height",
+    );
+  });
+
   test("unframed accordions keep a bottom border on the final item", () => {
     const compiledCss = fs.readFileSync(
       path.resolve(
