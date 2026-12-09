@@ -12,7 +12,7 @@
     },
     {
       "path": "ui/navigation-menu/NavigationMenuList.astro",
-      "content": "---\n// Generated from bejamas-juno style registry. Do not edit packages/ui/src/components/navigation-menu/NavigationMenuList.astro directly.\nimport type { HTMLAttributes } from \"astro/types\";\nimport { cn } from \"@/lib/utils\";\n\ninterface Props extends HTMLAttributes<\"ul\"> {\n  class?: string;\n}\n\nconst { class: className = \"\", ...rest } = Astro.props as Props;\n---\n\n<ul\n  {...rest}\n  data-slot=\"navigation-menu-list\"\n  class={cn(\n    \"gap-0 group flex flex-1 list-none items-center justify-center relative isolate\",\n    className,\n  )}\n>\n  <slot />\n</ul>\n",
+      "content": "---\n// Generated from bejamas-juno style registry. Do not edit packages/ui/src/components/navigation-menu/NavigationMenuList.astro directly.\nimport type { HTMLAttributes } from \"astro/types\";\nimport { cn } from \"@/lib/utils\";\n\ninterface Props extends HTMLAttributes<\"ul\"> {\n  class?: string;\n}\n\nconst { class: className = \"\", ...rest } = Astro.props as Props;\n---\n\n<ul\n  {...rest}\n  data-slot=\"navigation-menu-list\"\n  class={cn(\n    \"gap-0 group flex flex-1 list-none items-center justify-center relative has-[>[data-slot=navigation-menu-indicator]]:isolate\",\n    className,\n  )}\n>\n  <slot />\n</ul>\n",
       "type": "registry:ui"
     },
     {

@@ -14,7 +14,7 @@ const { class: className = "", ...rest } = Astro.props as Props;
   {...rest}
   data-slot="navigation-menu-list"
   class={cn(
-    "gap-0 group flex flex-1 list-none items-center justify-center relative isolate",
+    "gap-0 group flex flex-1 list-none items-center justify-center relative has-[>[data-slot=navigation-menu-indicator]]:isolate",
     className,
   )}
 >

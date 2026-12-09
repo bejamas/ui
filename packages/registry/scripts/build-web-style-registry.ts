@@ -252,7 +252,12 @@ function splitContextSelector(selector: string) {
  * utilities of `cn-token`.
  */
 function contextToPrefix(context: string, combinator: string) {
-  const unquoted = context.replace(/(["'])([A-Za-z0-9-]*)\1/g, "$2");
+  // Only an identifier is a valid attribute value without its quotes: `"1"`
+  // or `""` would turn into a selector the browser rejects.
+  const unquoted = context.replace(
+    /(["'])(-?[A-Za-z][A-Za-z0-9-]*)\1/g,
+    "$2",
+  );
 
   // An underscore is a space inside an arbitrary variant, and a quote would
   // end the class string the variant is written into.
@@ -296,8 +301,16 @@ function parseStyleSelector(selector: string) {
  * A rule the flattener cannot turn into utilities would be left out of every
  * installed component while still working on the docs site, so it is an error.
  */
-function unsupportedStyleRule(rule: Rule | AtRule, reason: string): never {
-  const source = rule.type === "rule" ? rule.selector : `@${rule.name} ${rule.params}`;
+function unsupportedStyleRule(
+  rule: Rule | AtRule | Declaration,
+  reason: string,
+): never {
+  const source =
+    rule.type === "rule"
+      ? rule.selector
+      : rule.type === "decl"
+        ? `${rule.prop}: ${rule.value}`
+        : `@${rule.name} ${rule.params}`;
 
   throw new Error(
     `Style rule cannot be flattened into component classes (${reason}): ${source.replace(/\s+/g, " ").trim()}\n` +
@@ -420,6 +433,10 @@ export function buildTokenMapFromCss(css: string) {
   for (const node of root.nodes) {
     if (node.type === "atrule") {
       unsupportedStyleRule(node as AtRule, "at-rule");
+    }
+
+    if (node.type === "decl") {
+      unsupportedStyleRule(node as Declaration, "declaration outside a rule");
     }
 
     if (node.type !== "rule") {

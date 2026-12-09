@@ -106,6 +106,30 @@ describe("style registry build", () => {
         ".cn-thing { @media (width >= 40rem) { @apply px-2; } }",
       ),
     ).toThrow("cannot be flattened");
+    expect(() =>
+      buildTokenMapFromCss("--gap: 1rem; .cn-thing { @apply px-2; }"),
+    ).toThrow("cannot be flattened");
+  });
+
+  it("fails on a context value that is not valid without its quotes", () => {
+    // `[data-level=1]` and `[data-x=]` are selectors the browser rejects.
+    for (const context of [
+      '[data-level="1"]',
+      '[data-x=""]',
+      '[data-size="2xl"]',
+      '[aria-label="Main menu"]',
+      '[data-slot="tabs_list"]',
+    ]) {
+      expect(() =>
+        buildTokenMapFromCss(`${context} .cn-thing { @apply px-2; }`),
+      ).toThrow("cannot be flattened");
+    }
+
+    expect(
+      buildTokenMapFromCss(
+        `[data-side="-left"] .cn-thing { @apply px-2; }`,
+      ).get("cn-thing"),
+    ).toEqual(["[[data-side=-left]_&]:px-2"]);
   });
 
   it("flattens every shipped style without dropping a rule", () => {

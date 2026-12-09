@@ -77,10 +77,12 @@ describe("navigation-menu registry parity", () => {
     expect(root).not.toContain("bindNavigationMenuTriggerCompatibility");
     expect(root).not.toContain("<style is:global>");
 
-    // The list is its own stacking context, so the indicator can sit under
-    // every item without the items having to be raised.
+    // A list with an indicator is its own stacking context, so the indicator
+    // can sit under every item without the items having to be raised. A list
+    // without one is left alone: content that stays inside the list
+    // (`viewport={false}`) keeps its z-index against the rest of the page.
     expect(list).toContain(
-      'class={cn(\n    "cn-navigation-menu-list group flex flex-1 list-none items-center justify-center relative isolate",',
+      'class={cn(\n    "cn-navigation-menu-list group flex flex-1 list-none items-center justify-center relative has-[>[data-slot=navigation-menu-indicator]]:isolate",',
     );
 
     expect(trigger).toContain(
@@ -163,6 +165,22 @@ describe("navigation-menu registry parity", () => {
       );
       // Layering is owned by the list and the indicator, not by the trigger.
       expect(block).not.toContain("relative z-1");
+
+      // The reset weighs as much as a trigger background with two variants
+      // and wins that tie by coming later. A third variant would outrank it
+      // and paint over the indicator.
+      const triggerUtilities =
+        block.match(/\.cn-navigation-menu-trigger \{\s*@apply ([^;]+);/)?.[1] ??
+        "";
+      const backgrounds = triggerUtilities
+        .split(/\s+/)
+        .map((utility) => utility.split(":"))
+        .filter((parts) => parts.at(-1)?.startsWith("bg-"));
+
+      expect(backgrounds.length).toBeGreaterThan(0);
+      for (const parts of backgrounds) {
+        expect(parts.length - 1).toBeLessThanOrEqual(2);
+      }
     }
   });
 
@@ -187,7 +205,9 @@ describe("navigation-menu registry parity", () => {
 
       expect(file("NavigationMenuTrigger.astro")).toContain(reset);
       expect(file("NavigationMenuTrigger.astro")).not.toContain("cn-");
-      expect(file("NavigationMenuList.astro")).toContain("relative isolate");
+      expect(file("NavigationMenuList.astro")).toContain(
+        "relative has-[>[data-slot=navigation-menu-indicator]]:isolate",
+      );
       expect(file("NavigationMenuIndicator.astro")).toContain(
         "absolute left-0 top-0 -z-1",
       );
