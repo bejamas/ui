@@ -9,10 +9,10 @@ interface Props extends HTMLAttributes<"div"> {
 
 const { class: className = "", ...rest } = Astro.props as Props;
 
-// The panel is hidden while closed and animates only its height. Keep margin,
-// vertical padding and borders off it: they would appear and disappear in one
-// frame and make the item jump. Spacing belongs on the inner element (class)
-// or on the trigger.
+// The panel is hidden while closed. The keyframes in bejamas/tailwind.css grow
+// its margin and vertical padding with its height, so they do not make the item
+// jump. A top or bottom border still shifts the item by its width when the
+// animation ends: put it on the item or on the inner element.
 ---
 
 <div
