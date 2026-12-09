@@ -77,10 +77,13 @@ describe("navigation-menu registry parity", () => {
     expect(root).not.toContain("bindNavigationMenuTriggerCompatibility");
     expect(root).not.toContain("<style is:global>");
 
+    // A list with an indicator is its own stacking context, so the indicator
+    // can sit under every item without the items having to be raised. A list
+    // without one is left alone: content that stays inside the list
+    // (`viewport={false}`) keeps its z-index against the rest of the page.
     expect(list).toContain(
-      'class={cn(\n    "cn-navigation-menu-list group flex flex-1 list-none items-center justify-center relative",',
+      'class={cn(\n    "cn-navigation-menu-list group flex flex-1 list-none items-center justify-center relative has-[>[data-slot=navigation-menu-indicator]]:isolate",',
     );
-    expect(list).toContain("relative");
 
     expect(trigger).toContain(
       '  "cn-navigation-menu-trigger group/navigation-menu-trigger inline-flex h-9 w-max items-center justify-center outline-none disabled:pointer-events-none",',
@@ -116,7 +119,7 @@ describe("navigation-menu registry parity", () => {
     expect(viewport).not.toContain("navigation-menu-viewport-positioner");
 
     expect(indicator).toContain(
-      '"cn-navigation-menu-indicator absolute left-0 top-0 z-0 pointer-events-none opacity-0 transition-[translate,width,height,opacity] duration-150 ease data-instant:transition-none data-[state=visible]:opacity-100"',
+      '"cn-navigation-menu-indicator absolute left-0 top-0 -z-1 pointer-events-none opacity-0 transition-[translate,width,height,opacity] duration-150 ease data-instant:transition-none data-[state=visible]:opacity-100"',
     );
     expect(indicator).toContain("cn-navigation-menu-indicator-surface");
     expect(indicator).toContain("cn-navigation-menu-indicator-arrow");
@@ -157,11 +160,68 @@ describe("navigation-menu registry parity", () => {
       expect(block).toContain('[data-slot="navigation-menu-list"]');
       expect(block).toContain('[data-slot="navigation-menu-indicator"]');
       expect(block).toContain(".cn-navigation-menu-trigger");
-      expect(block).toContain(
-        "bg-transparent hover:bg-transparent focus:bg-transparent",
+      expect(block).toMatch(
+        /\[data-slot="navigation-menu-indicator"\]\s*\)\s*\.cn-navigation-menu-trigger \{\s*@apply bg-transparent;/,
       );
-      expect(block).toContain("relative z-1");
+      // Layering is owned by the list and the indicator, not by the trigger.
+      expect(block).not.toContain("relative z-1");
+
+      // The reset weighs as much as a trigger background with two variants
+      // and wins that tie by coming later. A third variant would outrank it
+      // and paint over the indicator.
+      const triggerUtilities =
+        block.match(/\.cn-navigation-menu-trigger \{\s*@apply ([^;]+);/)?.[1] ??
+        "";
+      const backgrounds = triggerUtilities
+        .split(/\s+/)
+        .map((utility) => utility.split(":"))
+        .filter((parts) => parts.at(-1)?.startsWith("bg-"));
+
+      expect(backgrounds.length).toBeGreaterThan(0);
+      for (const parts of backgrounds) {
+        expect(parts.length - 1).toBeLessThanOrEqual(2);
+      }
     }
+  });
+
+  test("installed components keep the indicator reset and layering", () => {
+    const reset =
+      "[[data-slot=navigation-menu-list]:has(>[data-slot=navigation-menu-indicator])_&]:bg-transparent";
+    const styles = ["juno", "luma", "lyra", "maia", "mira", "nova", "vega"] as const;
+
+    for (const style of styles) {
+      const item = JSON.parse(
+        fs.readFileSync(
+          path.resolve(
+            repoRoot,
+            `apps/web/public/r/styles/bejamas-${style}/navigation-menu.json`,
+          ),
+          "utf8",
+        ),
+      ) as { files: Array<{ path: string; content: string }> };
+      const file = (name: string) =>
+        item.files.find((entry) => entry.path.endsWith(`/${name}`))?.content ??
+        "";
+
+      expect(file("NavigationMenuTrigger.astro")).toContain(reset);
+      expect(file("NavigationMenuTrigger.astro")).not.toContain("cn-");
+      expect(file("NavigationMenuList.astro")).toContain(
+        "relative has-[>[data-slot=navigation-menu-indicator]]:isolate",
+      );
+      expect(file("NavigationMenuIndicator.astro")).toContain(
+        "absolute left-0 top-0 -z-1",
+      );
+    }
+
+    const uiTrigger = fs.readFileSync(
+      path.resolve(
+        repoRoot,
+        "packages/ui/src/components/navigation-menu/NavigationMenuTrigger.astro",
+      ),
+      "utf8",
+    );
+
+    expect(uiTrigger).toContain(reset);
   });
 
   test("juno uses the same selector ownership as the shadcn themes", () => {

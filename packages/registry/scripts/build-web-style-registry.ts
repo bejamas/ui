@@ -211,6 +211,113 @@ function parseClassSelector(selector: string) {
   return { token, prefixes };
 }
 
+/**
+ * Splits `<context> <combinator> <subject>` at the last top-level combinator,
+ * so `[data-slot="list"]:has(> [data-slot="x"]) .cn-token` yields the context
+ * in front of the `.cn-token` subject.
+ */
+function splitContextSelector(selector: string) {
+  const normalized = selector.trim().replace(/\s+/g, " ");
+  let bracketDepth = 0;
+  let parenDepth = 0;
+  let subjectStart = 0;
+
+  for (let index = 0; index < normalized.length; index += 1) {
+    const char = normalized[index];
+    if (char === "[") bracketDepth += 1;
+    if (char === "]") bracketDepth = Math.max(0, bracketDepth - 1);
+    if (char === "(") parenDepth += 1;
+    if (char === ")") parenDepth = Math.max(0, parenDepth - 1);
+
+    if (bracketDepth === 0 && parenDepth === 0 && /[\s>+~]/.test(char)) {
+      subjectStart = index + 1;
+    }
+  }
+
+  if (subjectStart === 0) {
+    return null;
+  }
+
+  const subject = normalized.slice(subjectStart);
+  const lead = normalized.slice(0, subjectStart);
+  const context = lead.replace(/[\s>+~]+$/, "");
+  const combinator = lead.slice(context.length).trim();
+
+  return context ? { context, combinator, subject } : null;
+}
+
+/**
+ * Turns the context of a style rule into an arbitrary variant, so the rule
+ * survives flattening: `<context> .cn-token` becomes `[<context>_&]:` on the
+ * utilities of `cn-token`.
+ */
+function contextToPrefix(context: string, combinator: string) {
+  // Only an identifier is a valid attribute value without its quotes: `"1"`
+  // or `""` would turn into a selector the browser rejects.
+  const unquoted = context.replace(
+    /(["'])(-?[A-Za-z][A-Za-z0-9-]*)\1/g,
+    "$2",
+  );
+
+  // An underscore is a space inside an arbitrary variant, and a quote would
+  // end the class string the variant is written into.
+  if (/["'_]/.test(unquoted)) {
+    return null;
+  }
+
+  const compact = unquoted
+    .replace(/\s*([>+~])\s*/g, "$1")
+    .replace(/\(\s+/g, "(")
+    .replace(/\s+\)/g, ")")
+    .replace(/\s+/g, "_");
+
+  return `[${compact}${combinator || "_"}&]:`;
+}
+
+function parseStyleSelector(selector: string) {
+  const split = splitContextSelector(selector);
+  const subject = parseClassSelector(split ? split.subject : selector);
+
+  // Only `cn-*` hooks are expanded into component classes, and they are gone
+  // from the installed markup, so they cannot be part of the context either.
+  if (!subject?.token.startsWith("cn-")) {
+    return null;
+  }
+
+  if (!split) {
+    return subject;
+  }
+
+  const contextPrefix = split.context.includes(".cn-")
+    ? null
+    : contextToPrefix(split.context, split.combinator);
+
+  return contextPrefix
+    ? { token: subject.token, prefixes: [contextPrefix, ...subject.prefixes] }
+    : null;
+}
+
+/**
+ * A rule the flattener cannot turn into utilities would be left out of every
+ * installed component while still working on the docs site, so it is an error.
+ */
+function unsupportedStyleRule(
+  rule: Rule | AtRule | Declaration,
+  reason: string,
+): never {
+  const source =
+    rule.type === "rule"
+      ? rule.selector
+      : rule.type === "decl"
+        ? `${rule.prop}: ${rule.value}`
+        : `@${rule.name} ${rule.params}`;
+
+  throw new Error(
+    `Style rule cannot be flattened into component classes (${reason}): ${source.replace(/\s+/g, " ").trim()}\n` +
+      "Supported: `.cn-token`, `.cn-token[attr]`, `<context> .cn-token`, and nested `&:hover`, `&:focus`, `&:focus-visible`, `&:active`, `&:disabled`, `&[attr]`.",
+  );
+}
+
 function parseNestedPrefixes(selector: string) {
   const trimmed = selector.trim();
 
@@ -246,13 +353,11 @@ function addUtilities(tokenMap: TokenMap, token: string, utilities: string[]) {
 }
 
 function extractRuleUtilities(rule: Rule, prefixes: string[], tokenMap: TokenMap) {
-  const selectors = splitSelectors(rule.selector)
-    .map(parseClassSelector)
-    .filter((entry): entry is NonNullable<typeof entry> => Boolean(entry));
-
-  if (!selectors.length) {
-    return;
-  }
+  const selectors = splitSelectors(rule.selector).map(
+    (selector) =>
+      parseStyleSelector(selector) ??
+      unsupportedStyleRule(rule, "unsupported selector"),
+  );
 
   const directUtilities: string[] = [];
 
@@ -267,10 +372,14 @@ function extractRuleUtilities(rule: Rule, prefixes: string[], tokenMap: TokenMap
       continue;
     }
 
+    if (node.type === "atrule") {
+      unsupportedStyleRule(node as AtRule, `at-rule in ${rule.selector}`);
+    }
+
     if (node.type === "rule") {
       const nestedPrefixes = parseNestedPrefixes((node as Rule).selector);
       if (!nestedPrefixes.length) {
-        continue;
+        unsupportedStyleRule(node as Rule, `nested in ${rule.selector}`);
       }
 
       const nestedUtilities: string[] = [];
@@ -283,6 +392,11 @@ function extractRuleUtilities(rule: Rule, prefixes: string[], tokenMap: TokenMap
 
         if (child.type === "decl") {
           nestedUtilities.push(declarationToUtility(child as Declaration));
+          continue;
+        }
+
+        if (child.type === "rule" || child.type === "atrule") {
+          unsupportedStyleRule(child as Rule | AtRule, `nested in ${rule.selector}`);
         }
       }
 
@@ -309,10 +423,22 @@ function extractRuleUtilities(rule: Rule, prefixes: string[], tokenMap: TokenMap
 }
 
 export function buildStyleTokenMap(styleName: Style["name"]) {
-  const root = postcss.parse(getGlobalStyleCss(styleName));
+  return buildTokenMapFromCss(getGlobalStyleCss(styleName));
+}
+
+export function buildTokenMapFromCss(css: string) {
+  const root = postcss.parse(css);
   const tokenMap: TokenMap = new Map();
 
   for (const node of root.nodes) {
+    if (node.type === "atrule") {
+      unsupportedStyleRule(node as AtRule, "at-rule");
+    }
+
+    if (node.type === "decl") {
+      unsupportedStyleRule(node as Declaration, "declaration outside a rule");
+    }
+
     if (node.type !== "rule") {
       continue;
     }
