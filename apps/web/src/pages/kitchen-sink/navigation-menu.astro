@@ -528,7 +528,7 @@ const components = [
       <p class="text-sm text-muted-foreground">
         <code class="text-xs bg-muted px-1 py-0.5 rounded"
           >viewport={"{false}"}</code
-        > — content renders inline with its own border/shadow instead of the animated
+        > — each panel opens under its own trigger instead of in the animated
         viewport container.
       </p>
       <NavigationMenuComponent viewport={false}>
@@ -536,7 +536,7 @@ const components = [
           <NavigationMenuItem value="menu-a">
             <NavigationMenuTrigger>Menu A</NavigationMenuTrigger>
             <NavigationMenuContent>
-              <div class="w-[200px] rounded-md border bg-popover shadow-md">
+              <div class="w-[200px]">
                 <NavigationMenuLink href="#">Option One</NavigationMenuLink>
                 <NavigationMenuLink href="#">Option Two</NavigationMenuLink>
                 <NavigationMenuLink href="#">Option Three</NavigationMenuLink>
@@ -546,7 +546,7 @@ const components = [
           <NavigationMenuItem value="menu-b">
             <NavigationMenuTrigger>Menu B</NavigationMenuTrigger>
             <NavigationMenuContent>
-              <div class="w-[200px] rounded-md border bg-popover shadow-md">
+              <div class="w-[200px]">
                 <NavigationMenuLink href="#">Item Alpha</NavigationMenuLink>
                 <NavigationMenuLink href="#">Item Beta</NavigationMenuLink>
               </div>

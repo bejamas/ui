@@ -96,7 +96,13 @@ describe("navigation-menu registry parity", () => {
     );
     expect(content).toContain("data-align={align}");
     expect(content).toContain("data-side-offset={sideOffset}");
-    expect(content).not.toContain("absolute");
+    // The panel only positions itself when there is no viewport to hold it.
+    expect(content).toContain(
+      "group-data-[viewport=false]/navigation-menu:absolute group-data-[viewport=false]/navigation-menu:top-full group-data-[viewport=false]/navigation-menu:left-0 group-data-[viewport=false]/navigation-menu:z-50 group-data-[viewport=false]/navigation-menu:mt-1.5 group-data-[viewport=false]/navigation-menu:h-auto group-data-[viewport=false]/navigation-menu:w-max group-data-[viewport=false]/navigation-menu:before:absolute group-data-[viewport=false]/navigation-menu:before:inset-x-0 group-data-[viewport=false]/navigation-menu:before:bottom-full group-data-[viewport=false]/navigation-menu:before:h-1.5",
+    );
+    expect(
+      content.replaceAll(/group-data-\[viewport=false\]\/navigation-menu:\S+/g, ""),
+    ).not.toContain("absolute");
     expect(content).not.toContain("data-[motion=");
 
     expect(positioner).toContain('data-slot="navigation-menu-portal"');
