@@ -81,6 +81,20 @@
  * |-----------|---------|-------------|
  * | `data-state` | accordion-item | Current state (`open` or `closed`) |
  *
+ * ### Spacing
+ *
+ * The panel (`data-slot="accordion-content"`) is hidden while closed and animates only its height. Margin, vertical padding or a border on the panel appears in full on the frame it opens and disappears in full when it closes, so the item jumps.
+ *
+ * - `class` on `AccordionContent` goes to the inner element. Use it for the padding around the content.
+ * - To change the gap between the title and the content, change the bottom padding of `AccordionTrigger`.
+ *
+ * ```astro nocollapse
+ * <AccordionItem value="item-1">
+ *   <AccordionTrigger class="pb-2">Is it accessible?</AccordionTrigger>
+ *   <AccordionContent class="pb-6">Yes. It adheres to WAI-ARIA design patterns.</AccordionContent>
+ * </AccordionItem>
+ * ```
+ *
  * @examples
  *
  * ### Multiple choice accordion
