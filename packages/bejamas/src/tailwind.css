@@ -640,10 +640,11 @@
  * The panel is hidden while closed, so a margin, vertical padding or border on
  * it would appear in one frame. They grow from zero with the height instead.
  *
- * @data-slot/accordion re-measures the panel while it animates, and the inner
- * element takes the measured --accordion-panel-height as its own height. With
- * padding on the panel that loop grows the measurement on every frame, so the
- * variable is auto here and the panel animates to the Radix-named copy.
+ * The inner element takes the measured --accordion-panel-height as its own
+ * height. Before 1.1.4, @data-slot/accordion re-measured the panel on every
+ * frame, and with padding on the panel that loop grew the measurement. The
+ * variable is auto here so older versions cannot loop, and the panel animates
+ * to the Radix-named copy.
  */
 @theme inline {
   @keyframes accordion-down {

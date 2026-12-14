@@ -181,4 +181,4 @@ The accordion sets these data attributes that you can use for styling or queryin
 </AccordionItem>
 ```
 
-The panel (`data-slot="accordion-content"`) is hidden while closed. Its margin and vertical padding grow with its height, so they do not make the item jump. A top or bottom border still shifts the item by its width when the animation ends: put it on the item or on the inner element.
+The panel (`data-slot="accordion-content"`) is hidden while closed. Its margin, vertical padding and border grow with its height, so they do not make the item jump. A border needs `@data-slot/accordion` 1.1.4 or later; with an older version it shifts the item by its width when the animation ends.
