@@ -7,6 +7,10 @@ interface Props extends HTMLAttributes<"div"> {
 }
 
 const { class: className = "", ...rest } = Astro.props as Props;
+
+// The panel is hidden while closed. The keyframes in bejamas/tailwind.css grow
+// its margin, vertical padding and border with its height, so they do not make
+// the item jump. A border needs @data-slot/accordion 1.1.4 or later.
 ---
 
 <div

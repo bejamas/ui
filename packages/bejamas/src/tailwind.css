@@ -635,6 +635,47 @@
   }
 }
 
+/*
+ * Accordion: replaces the keyframes at the top of this file.
+ * The panel is hidden while closed, so a margin, vertical padding or border on
+ * it would appear in one frame. They grow from zero with the height instead.
+ *
+ * The inner element takes the measured --accordion-panel-height as its own
+ * height. Before 1.1.4, @data-slot/accordion re-measured the panel on every
+ * frame, and with padding on the panel that loop grew the measurement. The
+ * variable is auto here so older versions cannot loop, and the panel animates
+ * to the Radix-named copy.
+ */
+@theme inline {
+  @keyframes accordion-down {
+    from {
+      --accordion-panel-height: auto;
+      height: 0;
+      margin-block: 0;
+      padding-block: 0;
+      border-block-width: 0;
+    }
+    to {
+      --accordion-panel-height: auto;
+      height: var(--radix-accordion-content-height, auto);
+    }
+  }
+
+  @keyframes accordion-up {
+    from {
+      --accordion-panel-height: auto;
+      height: var(--radix-accordion-content-height, auto);
+    }
+    to {
+      --accordion-panel-height: auto;
+      height: 0;
+      margin-block: 0;
+      padding-block: 0;
+      border-block-width: 0;
+    }
+  }
+}
+
 /* Used by Marquee. */
 @layer theme {
   @keyframes marquee-x {

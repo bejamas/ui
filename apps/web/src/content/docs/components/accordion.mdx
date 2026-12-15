@@ -168,3 +168,17 @@ The accordion sets these data attributes that you can use for styling or queryin
 | Attribute | Element | Description |
 |-----------|---------|-------------|
 | `data-state` | accordion-item | Current state (`open` or `closed`) |
+
+### Spacing
+
+- `class` on `AccordionContent` goes to the inner element. Use it for the padding around the content.
+- The gap between the title and the content is the bottom padding of `AccordionTrigger`. It also sets the height of a closed item.
+
+```astro nocollapse
+<AccordionItem value="item-1">
+  <AccordionTrigger class="pb-2">Is it accessible?</AccordionTrigger>
+  <AccordionContent class="pb-6">Yes. It adheres to WAI-ARIA design patterns.</AccordionContent>
+</AccordionItem>
+```
+
+The panel (`data-slot="accordion-content"`) is hidden while closed. Its margin, vertical padding and border grow with its height, so they do not make the item jump. A border needs `@data-slot/accordion` 1.1.4 or later; with an older version it shifts the item by its width when the animation ends.

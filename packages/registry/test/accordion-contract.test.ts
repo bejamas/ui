@@ -53,6 +53,39 @@ function getRegistryContent(registryPath: string, pathname: string) {
   return file?.content ?? "";
 }
 
+// Variants end at a ":" outside brackets, so "[&:hover]:mt-2" and
+// "data-open:[margin-top:-7px]" both resolve to their last segment.
+function baseUtility(token: string) {
+  let depth = 0;
+  let start = 0;
+
+  for (let index = 0; index < token.length; index += 1) {
+    const char = token[index];
+
+    if (char === "[" || char === "(") depth += 1;
+    else if (char === "]" || char === ")") depth -= 1;
+    else if (char === ":" && depth === 0) start = index + 1;
+  }
+
+  return token.slice(start).replace(/^!|!$/g, "");
+}
+
+// Margin and padding on the block axis, and any border width on it. Horizontal
+// sides and border colors or styles do not change the animated height.
+const verticalBoxUtility =
+  /^-?(?:(?:m|my|mt|mb|mbs|mbe|p|py|pt|pb|pbs|pbe)-|border(?:-(?:y|t|b|bs|be))?(?:$|-[\d[(]))/;
+// The registry build writes a raw declaration as an arbitrary property.
+const verticalBoxProperty =
+  /^\[(?:(?:margin|padding)(?:-(?:top|bottom|block(?:-start|-end)?))?|border(?:-(?:top|bottom|block(?:-start|-end)?))?(?:-width)?):/;
+
+function changesPanelHeight(token: string) {
+  const utility = baseUtility(token);
+
+  if (/-0$/.test(utility)) return false;
+
+  return verticalBoxUtility.test(utility) || verticalBoxProperty.test(utility);
+}
+
 describe("accordion compatibility contract", () => {
   test("registry source supports Base UI-style root options", () => {
     const source = fs.readFileSync(accordionFile, "utf8");
@@ -110,6 +143,80 @@ describe("accordion compatibility contract", () => {
     expect(contentSource).toContain("h-(--accordion-panel-height)");
     expect(contentSource).toContain("pt-0 pb-4");
     expect(contentSource).not.toContain("--radix-accordion-content-height");
+  });
+
+  test("the animated panel carries no margin, vertical padding or border", () => {
+    // Shipped styles keep the panel box-neutral, so they also open without a
+    // jump under keyframes that animate only the height.
+    const panelClasses = (source: string) =>
+      source.match(
+        /data-slot="accordion-content"\s+hidden\s+class="([^"]*)"/,
+      )?.[1] ?? "";
+
+    for (const style of ["juno", "luma", "lyra", "maia", "mira", "nova", "vega"]) {
+      const classes = panelClasses(
+        getRegistryContent(
+          path.resolve(
+            repoRoot,
+            `apps/web/public/r/styles/bejamas-${style}/accordion.json`,
+          ),
+          "ui/accordion/AccordionContent.astro",
+        ),
+      );
+
+      expect(classes).toContain("overflow-hidden");
+      expect(classes.split(/\s+/).filter(changesPanelHeight)).toEqual([]);
+    }
+  });
+
+  test("the panel guard tells height-changing utilities from neutral ones", () => {
+    const heightChanging = [
+      "-mt-[7px]",
+      "mt-2",
+      "my-[7px]!",
+      "!-mt-[7px]",
+      "data-open:pb-4",
+      "[&:hover]:pt-2",
+      "mbs-2",
+      "-mbe-2",
+      "pbs-2",
+      "pbe-2",
+      "border",
+      "border-2",
+      "border-y",
+      "border-t",
+      "border-b-2",
+      "border-bs",
+      "[margin-top:-7px]",
+      "data-open:[margin-top:-7px]",
+      "[padding-block:4px]",
+      "[border-top:1px_solid]",
+      "[border-width:1px]",
+    ];
+    const neutral = [
+      "px-4",
+      "mx-auto",
+      "ms-2",
+      "pe-2",
+      "mt-0",
+      "pt-0",
+      "border-0",
+      "border-x",
+      "border-l",
+      "border-r-2",
+      "border-primary",
+      "border-t-primary",
+      "border-dashed",
+      "[margin-left:4px]",
+      "[padding-inline:4px]",
+      "[border-color:red]",
+      "text-xs/relaxed",
+      "overflow-hidden",
+      "data-open:animate-accordion-down",
+    ];
+
+    expect(heightChanging.filter((token) => !changesPanelHeight(token))).toEqual([]);
+    expect(neutral.filter(changesPanelHeight)).toEqual([]);
   });
 
   test("unframed accordions keep a bottom border on the final item", () => {

@@ -714,7 +714,7 @@ Because the token names are identical, a theme generated for shadcn/ui works wit
 ### Utilities
 
 - **`cn()`** — `bejamas/ui` builds `cn` from `clsx` and `tailwind-merge`. shadcn/ui imports it from the `cn` package; both behave the same.
-- **Tailwind utilities** — `bejamas/tailwind.css` provides the same custom variants as shadcn's `tailwind.css`, plus the `shimmer`, `scroll-fade-*` and `no-scrollbar` utilities.
+- **Tailwind utilities** — `bejamas/tailwind.css` provides the same custom variants as shadcn's `tailwind.css`, plus the `shimmer`, `scroll-fade-*` and `no-scrollbar` utilities. Its accordion keyframes also grow the panel's margin, vertical padding and border from zero, so a margin, padding or border on the panel does not make the item jump.
 - **Hooks** — shadcn's only hook, `useIsMobile`, exists to support Sidebar. `bejamas/ui` has no hooks; responsive behaviour uses CSS.
 
 ### Dark mode, RTL and forms
