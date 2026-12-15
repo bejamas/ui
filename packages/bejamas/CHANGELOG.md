@@ -1,5 +1,13 @@
 # bejamas
 
+## 0.6.2
+
+### Patch Changes
+
+- [#197](https://github.com/bejamas/ui/pull/197) [`fb1e4dc`](https://github.com/bejamas/ui/commit/fb1e4dca00139071c20c74f3198feb2f19b5a0fe) Thanks [@Tadzik-2](https://github.com/Tadzik-2)! - The accordion keyframes in `bejamas/tailwind.css` grow the panel's margin, vertical padding and border from zero with its height. A margin, vertical padding or border on the panel (`data-slot="accordion-content"`) no longer makes the item jump when it opens or closes. A border needs `@data-slot/accordion` 1.1.4 or later.
+
+- [#194](https://github.com/bejamas/ui/pull/194) [`ac2769c`](https://github.com/bejamas/ui/commit/ac2769cb40679270da95f05d3fd4d0845655a34f) Thanks [@jucegt](https://github.com/jucegt)! - Install the Astro Toast component from the active Bejamas style and prevent `bejamas add` from hanging on overwrite prompts on Windows.
+
 ## 0.6.1
 
 ### Patch Changes
