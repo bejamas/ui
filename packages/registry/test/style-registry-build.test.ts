@@ -6,6 +6,7 @@ import {
   buildBaseStyleCssObject,
   buildStyleItem,
   buildStyleTokenMap,
+  buildTokenMapFromCss,
   buildFontItem,
   getTemplateItemNames,
   normalizeDependenciesForInstall,
@@ -60,6 +61,89 @@ describe("style registry build", () => {
     expect(fontItem).toHaveProperty("font.import", "Inter");
     expect(fontItem).toHaveProperty("font.provider", "google");
     expect(geistMonoItem).toHaveProperty("font.provider", "google");
+  });
+
+  it("flattens a rule scoped by an ancestor into an arbitrary variant", () => {
+    const tokenMap = buildTokenMapFromCss(`
+      .cn-thing { @apply bg-muted; }
+      [data-slot="list"]:has(
+          > [data-slot="indicator"]
+        )
+        .cn-thing {
+        @apply bg-transparent hover:underline;
+      }
+      [data-slot="list"] > .cn-thing[data-size="sm"] { @apply px-2; }
+    `);
+
+    expect(tokenMap.get("cn-thing")).toEqual([
+      "bg-muted",
+      "[[data-slot=list]:has(>[data-slot=indicator])_&]:bg-transparent",
+      "[[data-slot=list]:has(>[data-slot=indicator])_&]:hover:underline",
+      "[[data-slot=list]>&]:data-[size=sm]:px-2",
+    ]);
+  });
+
+  it("fails on a style rule it cannot flatten instead of dropping it", () => {
+    expect(() =>
+      buildTokenMapFromCss(".cn-thing:hover { @apply underline; }"),
+    ).toThrow("cannot be flattened");
+    expect(() =>
+      buildTokenMapFromCss(".cn-thing + .other { @apply underline; }"),
+    ).toThrow("cannot be flattened");
+    expect(() =>
+      buildTokenMapFromCss(".cn-list .cn-thing { @apply underline; }"),
+    ).toThrow("cannot be flattened");
+    expect(() =>
+      buildTokenMapFromCss(".cn-thing { & > svg { @apply size-4; } }"),
+    ).toThrow("cannot be flattened");
+    expect(() =>
+      buildTokenMapFromCss(
+        "@media (width >= 40rem) { .cn-thing { @apply px-2; } }",
+      ),
+    ).toThrow("cannot be flattened");
+    expect(() =>
+      buildTokenMapFromCss(
+        ".cn-thing { @media (width >= 40rem) { @apply px-2; } }",
+      ),
+    ).toThrow("cannot be flattened");
+    expect(() =>
+      buildTokenMapFromCss("--gap: 1rem; .cn-thing { @apply px-2; }"),
+    ).toThrow("cannot be flattened");
+  });
+
+  it("fails on a context value that is not valid without its quotes", () => {
+    // `[data-level=1]` and `[data-x=]` are selectors the browser rejects.
+    for (const context of [
+      '[data-level="1"]',
+      '[data-x=""]',
+      '[data-size="2xl"]',
+      '[aria-label="Main menu"]',
+      '[data-slot="tabs_list"]',
+    ]) {
+      expect(() =>
+        buildTokenMapFromCss(`${context} .cn-thing { @apply px-2; }`),
+      ).toThrow("cannot be flattened");
+    }
+
+    expect(
+      buildTokenMapFromCss(
+        `[data-side="-left"] .cn-thing { @apply px-2; }`,
+      ).get("cn-thing"),
+    ).toEqual(["[[data-side=-left]_&]:px-2"]);
+  });
+
+  it("flattens every shipped style without dropping a rule", () => {
+    for (const style of [
+      "juno",
+      "luma",
+      "lyra",
+      "maia",
+      "mira",
+      "nova",
+      "vega",
+    ] as const) {
+      expect(() => buildStyleTokenMap(style)).not.toThrow();
+    }
   });
 
   it("expands style hooks in representative component sources", () => {

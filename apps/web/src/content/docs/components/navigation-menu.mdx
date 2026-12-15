@@ -388,10 +388,10 @@ import { NavigationMenu, NavigationMenuContent, NavigationMenuIndicator, Navigat
 
 ### Without Viewport
 
-Set `viewport={false}` to render content directly without the animated viewport container.
+Set `viewport={false}` to render content directly without the animated viewport container. Each panel opens under its own trigger.
 
 <div class="not-content sl-bejamas-component-preview flex justify-center px-4 md:px-10 py-12 border border-border rounded-t-lg min-h-72 items-center">
-<NavigationMenu viewport={false}> <NavigationMenuList> <NavigationMenuItem value="menu"> <NavigationMenuTrigger>{"Menu"}</NavigationMenuTrigger> <NavigationMenuContent> <div class="w-[200px] p-2 rounded-md border bg-popover shadow-md"> <NavigationMenuLink href="#">{"Option One"}</NavigationMenuLink> <NavigationMenuLink href="#">{"Option Two"}</NavigationMenuLink> </div> </NavigationMenuContent> </NavigationMenuItem> </NavigationMenuList> </NavigationMenu>
+<NavigationMenu viewport={false}> <NavigationMenuList> <NavigationMenuItem value="menu"> <NavigationMenuTrigger>{"Menu"}</NavigationMenuTrigger> <NavigationMenuContent> <div class="w-[200px]"> <NavigationMenuLink href="#">{"Option One"}</NavigationMenuLink> <NavigationMenuLink href="#">{"Option Two"}</NavigationMenuLink> </div> </NavigationMenuContent> </NavigationMenuItem> </NavigationMenuList> </NavigationMenu>
 </div>
 
 ```astro
@@ -404,7 +404,7 @@ import { NavigationMenu, NavigationMenuContent, NavigationMenuItem, NavigationMe
     <NavigationMenuItem value="menu">
       <NavigationMenuTrigger>Menu</NavigationMenuTrigger>
       <NavigationMenuContent>
-        <div class="w-[200px] p-2 rounded-md border bg-popover shadow-md">
+        <div class="w-[200px]">
           <NavigationMenuLink href="#">Option One</NavigationMenuLink>
           <NavigationMenuLink href="#">Option Two</NavigationMenuLink>
         </div>

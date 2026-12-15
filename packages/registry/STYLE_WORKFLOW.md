@@ -27,6 +27,18 @@ bun run --cwd packages/ui generate
 bun run --cwd packages/ui check:sync
 ```
 
+## Rules The Build Can Flatten
+
+The docs site ships the `cn-*` hooks with the style CSS. Installed components and `packages/ui` do not: the style registry build replaces every `cn-*` hook with the utilities of its rules. A rule the build cannot translate would work on the docs site and be missing from every install, so the build fails on it.
+
+Supported in `style-*.css`:
+
+- `.cn-token { @apply ...; }` and `.cn-token[data-size="sm"] { ... }`
+- a context in front of the hook, for example `[data-slot="list"]:has(> [data-slot="indicator"]) .cn-token { ... }`, which becomes an arbitrary variant on the hook's utilities. The context cannot contain `cn-*` classes, underscores, or a quoted attribute value that is not an identifier (`"1"`, `""`, a value with a space).
+- nested `&:hover`, `&:focus`, `&:focus-visible`, `&:active`, `&:disabled` and `&[attr]`
+
+Anything else (pseudo-classes on the hook, sibling selectors after it, at-rules) has to be written as Tailwind variants inside `@apply`. A declaration outside a rule fails the build too: put it in the rule of the hook that needs it.
+
 ## Upstream Shadcn Styles
 
 Raw upstream shadcn style snapshots live in `packages/registry/upstream/shadcn/styles`.
